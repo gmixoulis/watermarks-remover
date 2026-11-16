@@ -177,6 +177,7 @@ def test_svg_metadata():
 
 def _make_docx_with_app(app_name: str = "Claude AI Writer") -> bytes:
     buf = io.BytesIO()
+    thumbnail = b"\xff\xd8\xff\x00binary-docprops-thumbnail"
     with zipfile.ZipFile(buf, "w") as zf:
         zf.writestr(
             "[Content_Types].xml",
@@ -196,6 +197,7 @@ def _make_docx_with_app(app_name: str = "Claude AI Writer") -> bytes:
             "docProps/app.xml",
             f'<?xml version="1.0"?><Properties><Application>{app_name}</Application></Properties>',
         )
+        zf.writestr("docProps/thumbnail.jpeg", thumbnail)
         zf.writestr(
             "customXml/item1.xml",
             '<?xml version="1.0"?><root>c2pa contentcredentials</root>',
@@ -213,6 +215,7 @@ def test_docx_strips_app_and_customxml(tmp_path: Path):
         assert not any(n.startswith("customXml/") for n in names)
         app = zf.read("docProps/app.xml").decode()
         assert "Claude" not in app
+        assert zf.read("docProps/thumbnail.jpeg") == b"\xff\xd8\xff\x00binary-docprops-thumbnail"
 
 
 def _dangling_rels(zip_bytes: bytes) -> list[str]:

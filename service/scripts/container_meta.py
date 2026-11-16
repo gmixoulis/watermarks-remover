@@ -1237,7 +1237,12 @@ def _scrub_ooxml_zip(
                 continue
 
             # 3. docProps/ provenance
-            if name in DOCX_META_PARTS or name.startswith("docProps/"):
+            if name in DOCX_META_PARTS or (
+                name.startswith("docProps/") and name.lower().endswith(".xml")
+            ):
+                # Binary docProps parts (thumbnail.jpeg/.emf/.wmf) must pass
+                # through untouched: decoding them as UTF-8 corrupts the bytes
+                # and Word rejects the package.
                 if name.endswith("custom.xml"):
                     actions.append(f"drop part {name}")
                     continue
